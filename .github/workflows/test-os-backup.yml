@@ -11,7 +11,16 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf
+      - uses: actions/checkout@v4
+        with:
+          ref: 5e4a1b3
+          path: prior-trial
+      - uses: actions/checkout@v4
+        with:
+          repository: connorslab/paperclip-wallet-app
+          ref: 2a7458f986181c625e93138cfbe1d74eb307d878
+          path: wallet-tests
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf squashfs-tools
       - run: bash scripts/test-os-recovery.sh
         env:
           GH_TOKEN: ${{ github.token }}

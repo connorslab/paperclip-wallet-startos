@@ -19,14 +19,20 @@ tool="$lab/start-cli_x86_64-linux"
 echo "05a9a1c00207fb83c5d36eeb801655d5e02272a5a01c34d3588982c39fbca689  $tool" | sha256sum -c -
 chmod 700 "$tool"
 qemu-img create -f qcow2 os.qcow2 64G
-qemu-img create -f qcow2 backup.qcow2 8G
+truncate -s 8G backup.raw
+printf 'label: gpt
+,,L
+' | sfdisk backup.raw >/dev/null
+loop=$(sudo losetup --find --show --partscan "$lab/backup.raw")
+sudo mkfs.ext4 -q -L PCQA_BACKUP "${loop}p1"
+sudo losetup -d "$loop"
 cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
 sudo qemu-system-x86_64 -machine q35,accel=kvm -cpu host -m 4608 -smp 3 \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
     -drive if=pflash,format=raw,file=vars.fd \
     -drive file="$image",media=cdrom,id=installcd,readonly=on \
     -drive file=os.qcow2,format=qcow2,if=none,id=osdisk -device virtio-blk-pci,drive=osdisk,serial=paperclip-test-os \
-    -drive file=backup.qcow2,format=qcow2,if=none,id=backupdisk -device virtio-blk-pci,drive=backupdisk,serial=paperclip-test-backup \
+    -drive file=backup.raw,format=raw,cache=writeback,if=none,id=backupdisk -device virtio-blk-pci,drive=backupdisk,serial=paperclip-test-backup \
     -boot order=c,once=d -nic user,model=virtio-net-pci,restrict=on,hostfwd=tcp:127.0.0.1:18080-:80,hostfwd=tcp:127.0.0.1:18443-:443,hostfwd=tcp:127.0.0.1:12222-:22 \
     -display none -serial file:serial.log -monitor unix:control.sock,server,nowait -pidfile qemu.pid -daemonize
 setup() { "$tool" -H http://127.0.0.1:18080 setup "$@"; }
@@ -57,3 +63,96 @@ jq -e '.status=="complete"' status.json >/dev/null
 setup complete --format json >result.json
 jq -er '.rootCa' result.json > synthetic-root.crt
 echo 'Disposable StartOS 0.4.0.4 setup completed.'
+# Eject the verified virtual installer before the firmware next searches disk.
+sudo python3 - <<'PY'
+import socket,time
+s=socket.socket(socket.AF_UNIX);s.connect('control.sock')
+s.sendall(b'eject -f installcd\n');time.sleep(0.5)
+PY
+setup exit >/dev/null || true
+sudo install -m 0644 synthetic-root.crt /usr/local/share/ca-certificates/pc-disposable-startos.crt
+sudo update-ca-certificates >/dev/null 2>&1
+echo '127.0.0.1 pc-recovery-qa.local' | sudo tee -a /etc/hosts >/dev/null
+host='https://pc-recovery-qa.local:18443'
+for attempt in $(seq 1 120); do
+    if curl -fsS --max-time 3 "$host/" -o /dev/null; then break; fi
+    sleep 3
+done
+curl -fsS --max-time 8 "$host/" -o /dev/null
+"$tool" -H "$host" auth login >/dev/null
+ssh-keygen -q -t ed25519 -N '' -f guest-key
+"$tool" -H "$host" ssh add "$(cat guest-key.pub)" >/dev/null
+ssh-keyscan -T 8 -p 12222 -t ed25519 127.0.0.1 2>/dev/null >ssh-host
+guest() {
+    ssh -i "$lab/guest-key" -o IdentitiesOnly=yes -o BatchMode=yes \
+        -o UserKnownHostsFile="$lab/ssh-host" -o StrictHostKeyChecking=yes \
+        -p 12222 start9@127.0.0.1 "$@"
+}
+guest 'sudo -n true'
+echo 'Enrolled synthetic owner and verified guest access.'
+gh run download 46679198693 -R "$GITHUB_REPOSITORY" -n paperclip-test-x86_64 -D signed
+archive="$lab/signed/paperclip-wallet_x86_64.s9pk"
+echo "38fbddb882133251f17e4f74ce58c935ab0304797d323bce80c3e44a8efd7d94  $archive" | sha256sum -c -
+"$tool" s9pk inspect "$archive" manifest | jq -e '.id=="paperclip-wallet" and .version=="0.10.0:17"' >/dev/null
+guest 'umask 077; cat >/tmp/pc-qa.s9pk' <"$archive"
+guest 'sudo start-cli package install --sideload /tmp/pc-qa.s9pk'
+# Build an actual encrypted Jars wallet, bond registry and uncertain withdrawal
+# using the signed Jam image and an isolated synthetic regtest chain.
+"$tool" s9pk inspect "$archive" cat images/x86_64/jam.squashfs >jam.squashfs
+sudo unsquashfs -no-progress -d rootfs jam.squashfs >/dev/null
+sudo tar --numeric-owner -C rootfs -cf - . | docker import - pc-qa-jam:test >/dev/null
+sudo rm -rf -- "$lab/rootfs"
+mkdir -m 700 fixture
+run_jam() {
+    local phase=$1
+    docker run --rm --network none --security-opt no-new-privileges --tmpfs /tmp \
+        -e "ARCHIVE_PHASE=$phase" -v "$lab/fixture:/fixture" \
+        -v "$GITHUB_WORKSPACE/prior-trial/scripts/test-archived-jam.py:/tests/upgrade.py:ro" \
+        -v "$GITHUB_WORKSPACE/wallet-tests/deployment/jam/test_runtime.py:/tests/test_runtime.py:ro" \
+        pc-qa-jam:test /opt/venv/bin/python /tests/upgrade.py >"$lab/jam-$phase.log" 2>&1
+}
+run_jam old
+# The SDK stores these four volumes under its package data directory.
+root=/media/startos/data/package-data/volumes/paperclip-wallet/data
+guest "sudo test -d '$root/main'"
+guest 'sudo start-cli package stop paperclip-wallet'
+sudo tar -C fixture/jam -cf - . | guest "sudo mkdir -p '$root/jam'; sudo tar -C '$root/jam' -xf -"
+guest "sudo mkdir -p '$root/main/qa' '$root/jam-rpc' '$root/jam-public'"
+guest "sudo cp -p '$root/jam/ssl/cert.pem' '$root/jam-public/cert.pem'; sudo sh -c 'umask 077; head -c 32 /dev/urandom > $root/jam-rpc/qa-secret; head -c 48 /dev/urandom > $root/main/qa/sentinel'"
+verify_tree() {
+    guest "cd /tmp && sudo sh -c 'cd $root && find jam jam-rpc jam-public main/qa -type f -print0 | sort -z | xargs -0 sha256sum && find jam jam-rpc jam-public main/qa -type f -printf \"%p %m %U:%G\\n\" | sort'"
+}
+verify_tree >expected
+target=$(guest 'sudo start-cli backup target list --format json' | jq -er 'to_entries|map(select(.value.label=="PCQA_BACKUP"))|if length==1 then .[0].key else error("Missing disposable backup volume") end')
+test "$target" = disk-/dev/vdb1
+# Transfer only the generated QA password over the guest's loopback SSH link.
+printf '%s\n' "$PASSWORD" | guest "umask 077; cat >/tmp/pc-qa-pw; sudo start-cli backup create '$target' \"\$(cat /tmp/pc-qa-pw)\" --package-ids paperclip-wallet"
+for attempt in $(seq 1 90); do
+    if guest 'sudo start-cli backup target list --format json' >targets.json; then
+        server=$(jq -r --arg t "$target" '.[$t].startOs|keys[0] // ""' targets.json)
+        if [ -n "$server" ] && guest "sudo start-cli backup target info '$target' '$server' \"\$(cat /tmp/pc-qa-pw)\" --format json" >info.json 2>/dev/null && jq -e '.. | objects | has("paperclip-wallet") | select(.)' info.json >/dev/null; then break; fi
+    fi
+    sleep 3
+done
+jq -e '.. | objects | has("paperclip-wallet") | select(.)' info.json >/dev/null
+# The wrong credential must fail to open this encrypted archive.
+if guest "sudo start-cli backup target info '$target' '$server' wrong-unfunded-credential --format json" >/dev/null 2>&1; then exit 1; fi
+echo 'StartOS created an encrypted backup including the signed package.'
+guest 'sudo start-cli package uninstall paperclip-wallet'
+for attempt in $(seq 1 45); do
+    if guest "sudo test ! -e '$root/main/qa/sentinel' && sudo test ! -e '$root/jam/wallets/fixture.jmdat'"; then break; fi
+    sleep 2
+done
+guest "sudo test ! -e '$root/main/qa/sentinel' && sudo test ! -e '$root/jam/wallets/fixture.jmdat'"
+guest "sudo start-cli package backup restore '$target' \"\$(cat /tmp/pc-qa-pw)\" paperclip-wallet"
+for attempt in $(seq 1 100); do
+    if verify_tree >actual 2>/dev/null && cmp -s expected actual; then break; fi
+    sleep 3
+done
+cmp -s expected actual
+guest "sudo tar -C '$root/jam' -cf - ." >recovered.tar
+sudo mv fixture/jam fixture/original
+sudo mkdir fixture/jam
+sudo tar -C fixture/jam -xf recovered.tar
+run_jam candidate
+echo 'PASS StartOS 0.4.0.4 offline backup, wrong-password rejection, uninstall and actual restore; four volumes retain byte content, mode and ownership; encrypted Jars unlocks, original bond recovers without another broadcast.'
