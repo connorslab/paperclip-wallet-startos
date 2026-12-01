@@ -1,0 +1,29 @@
+name: Exercise signed StartOS images
+on:
+  push:
+    branches: [codex/test-signed-archives]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: connorslab/paperclip-wallet-app
+          ref: 2a7458f986181c625e93138cfbe1d74eb307d878
+          path: tests
+      - run: sudo apt-get update -qq && sudo apt-get install -y squashfs-tools
+      - run: bash scripts/test-signed-archives.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: '46290004872'
+          CANDIDATE_VERSION: '0.10.0:16'
