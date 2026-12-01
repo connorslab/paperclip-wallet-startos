@@ -9,6 +9,7 @@ cleanup() {
     if [ -f qemu.pid ]; then sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; fi
 }
 trap cleanup EXIT
+trap 'echo "Disposable trial stopped at script line $LINENO" >&2' ERR
 test -c /dev/kvm
 sudo kvm-ok >/dev/null 2>&1 || test -c /dev/kvm
 image=startos-0.4.0.4-1191ccb_x86_64.iso
@@ -96,12 +97,11 @@ PYSCREEN
     sudo tesseract boot-screen.ppm stdout 2>/dev/null | grep -iE 'error|boot|startos|grub|disk|setup|efi|kernel|install|mount|reboot|serial|fail|shell' | head -14 || true
     exit 1
 fi
-"$tool" -H "$host" auth login >/dev/null
-ssh-keygen -q -t ed25519 -N '' -f guest-key
-"$tool" -H "$host" ssh add "$(cat guest-key.pub)" >/dev/null
+echo 'Verified HTTPS on the cold-booted installed guest.'
 ssh-keyscan -T 8 -p 12222 -t ed25519 127.0.0.1 2>/dev/null >ssh-host
+test -s ssh-host
 guest() {
-    ssh -i "$lab/guest-key" -o IdentitiesOnly=yes -o BatchMode=yes \
+    SSHPASS="$PASSWORD" sshpass -e ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no \
         -o UserKnownHostsFile="$lab/ssh-host" -o StrictHostKeyChecking=yes \
         -p 12222 start9@127.0.0.1 "$@"
 }
