@@ -107,6 +107,17 @@ guest() {
 }
 guest 'sudo -n true'
 echo 'Enrolled synthetic owner and verified guest access.'
+# The host accepts HTTPS/SSH during initialization; package commands become
+# available only when StartOS has switched to its operating RPC context.
+for attempt in $(seq 1 60); do
+    if guest 'sudo start-cli package list --format json' >guest-packages.json 2>guest-rpc-error; then break; fi
+    sleep 2
+done
+if ! guest 'sudo start-cli package list --format json' >guest-packages.json; then
+    guest 'systemctl --failed --no-legend | cut -d" " -f1 | head -10; sudo start-cli diagnostic error --format json 2>/dev/null | jq -c "if type==\"object\" then {keys:keys} else type end"; sudo start-cli setup status --format json 2>/dev/null | jq -c "{status}"' || true
+    exit 1
+fi
+echo 'StartOS service management is ready.'
 gh run download 46679198693 -R "$GITHUB_REPOSITORY" -n paperclip-test-x86_64 -D signed
 archive="$lab/signed/paperclip-wallet_x86_64.s9pk"
 echo "38fbddb882133251f17e4f74ce58c935ab0304797d323bce80c3e44a8efd7d94  $archive" | sha256sum -c -
