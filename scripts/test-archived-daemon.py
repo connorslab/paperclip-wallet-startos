@@ -37,4 +37,15 @@ if os.environ['ARCHIVE_PHASE'] == 'old':
     proof.chmod(0o600)
 else:
     assert proof.read_bytes() == token_file.read_bytes(), 'Update changed the owner access token'
+    # Exercise the new Rust dispatcher without a wallet or external service.
+    request = Request(origin + '/api/v1/joinblaket/request',
+        headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+        data=json.dumps({'operation': 'maker_capacity', 'wallet': 'fixture.jmdat',
+                         'minimum_sat': 100000, 'fee_sat': 100}).encode())
+    try:
+        urlopen(request, timeout=8)
+    except HTTPError as error:
+        assert error.code == 400 and 'message' in json.load(error)
+    else:
+        raise AssertionError('Maker capacity unexpectedly available without an authorized Jam session')
 print('StartOS first-run UI, authenticated state and storage checks passed.')
