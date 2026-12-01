@@ -1,5 +1,7 @@
 # Paperclip Wallet · Beta
 
+Package revision 0.10.0:18 verifies the HTTPS endpoint used by phone pairing. In **Jars → Pair a phone**, choose your server address and scan the new code from the mobile wallet.
+
 Check the Paperclip Ark service's live status before funding. Start with a small
 amount. This app is for Bitcoin Blake2b (XBT); SHA-256 BTC nodes are incompatible.
 

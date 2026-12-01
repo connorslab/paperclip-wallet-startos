@@ -1,8 +1,8 @@
 # Paperclip Wallet for StartOS 0.4 · Beta
 
-## Private test candidate 0.10.0:10
+## Release candidate 0.10.0:18
 
-This branch builds wallet source `b82cbbdf116064d34a0fac0164a8068bc4d4ef81`
+This branch builds wallet source `e1e05072b8f9dd183c91215bcc993d2fc7249cbf`
 from `./upstream` using the manifest's Docker build source. The branch/manual
 `test-candidate.yml` workflow checks out that exact revision, runs isolated daemon
 tests and signs both architectures with the existing package identity. It uploads
@@ -80,7 +80,7 @@ Back up the complete wallet before upgrading.
 
 The registry provides the signed x86-64 and ARM64 packages from the release.
 [Registry setup guide](https://start9.paperclip-xbt.xyz) ·
-[Signed release downloads](https://github.com/connorslab/paperclip-wallet-startos/releases/tag/v0.9.3-beta.1)
+[Signed release downloads](https://github.com/connorslab/paperclip-wallet-startos/releases)
 
 ## Not independently audited
 
