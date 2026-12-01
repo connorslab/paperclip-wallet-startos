@@ -126,11 +126,18 @@ guest 'umask 077; cat >/tmp/pc-qa.s9pk' <"$archive"
 guest 'sudo start-cli package install --sideload /tmp/pc-qa.s9pk'
 # Build an actual encrypted Jars wallet, bond registry and uncertain withdrawal
 # using the signed Jam image and an isolated synthetic regtest chain.
-"$tool" s9pk inspect "$archive" cat images/x86_64/jam.squashfs >jam.squashfs
-sudo unsquashfs -no-progress -d rootfs jam.squashfs >/dev/null
-sudo tar --numeric-owner -C rootfs -cf - . | docker import - pc-qa-jam:test >/dev/null
-sudo rm -rf -- "$lab/rootfs"
+for role in wallet jam; do
+    "$tool" s9pk inspect "$archive" cat "images/x86_64/$role.squashfs" >root.squashfs
+    sudo unsquashfs -no-progress -d rootfs root.squashfs >/dev/null
+    sudo tar --numeric-owner -C rootfs -cf - . | docker import - "pc-qa-$role:test" >/dev/null
+    sudo rm -rf -- "$lab/rootfs"
+done
 mkdir -m 700 fixture
+# Create a real zero-balance Bark wallet using the signed CLI and the local
+# regtest Esplora fixture. The mnemonic and owner token stay in the QA job.
+docker run --rm --network none -v "$lab/fixture:/fixture" \
+    -v "$GITHUB_WORKSPACE/wallet-tests/deployment:/tests:ro" pc-qa-wallet:test \
+    python3 /tests/test_umbrel_restore.py create /fixture --wallet-binary /usr/local/bin/paperclip-wallet
 run_jam() {
     local phase=$1
     docker run --rm --network none --security-opt no-new-privileges --tmpfs /tmp \
@@ -145,10 +152,17 @@ root=/media/startos/data/package-data/volumes/paperclip-wallet/data
 guest "sudo test -d '$root/main'"
 guest 'sudo start-cli package stop paperclip-wallet'
 sudo tar -C fixture/jam -cf - . | guest "sudo mkdir -p '$root/jam'; sudo tar -C '$root/jam' -xf -"
-guest "sudo mkdir -p '$root/main/qa' '$root/jam-rpc' '$root/jam-public'"
-guest "sudo cp -p '$root/jam/ssl/cert.pem' '$root/jam-public/cert.pem'; sudo sh -c 'umask 077; head -c 32 /dev/urandom > $root/jam-rpc/qa-secret; head -c 48 /dev/urandom > $root/main/qa/sentinel'"
+# Model the signed image's unprivileged wallet account. Retain any StartOS
+# namespace offset already applied to the fresh service directory.
+owner=$(guest "sudo stat -c '%u:%g' '$root/main/wallet' 2>/dev/null" || true)
+sudo tar -C fixture/data -cf - wallet | guest "sudo tar -C '$root/main' -xf -"
+if [[ "$owner" =~ ^[0-9]+:[0-9]+$ ]]; then
+    guest "sudo chown -R '$owner' '$root/main/wallet'"
+fi
+guest "sudo mkdir -p '$root/jam-rpc' '$root/jam-public'"
+guest "sudo cp -p '$root/jam/ssl/cert.pem' '$root/jam-public/cert.pem'; sudo sh -c 'umask 077; head -c 32 /dev/urandom > $root/jam-rpc/qa-secret'"
 verify_tree() {
-    guest "cd /tmp && sudo sh -c 'cd $root && find jam jam-rpc jam-public main/qa -type f -print0 | sort -z | xargs -0 sha256sum && find jam jam-rpc jam-public main/qa -type f -printf \"%p %m %U:%G\\n\" | sort'"
+    guest "cd /tmp && sudo sh -c 'cd $root && find jam jam-rpc jam-public main/wallet -type f -print0 | sort -z | xargs -0 sha256sum && find jam jam-rpc jam-public main/wallet -type f -printf \"%p %m %U:%G\\n\" | sort'"
 }
 verify_tree >expected
 target=$(guest 'sudo start-cli backup target list --format json' | jq -er 'to_entries|map(select(.value.label=="PCQA_BACKUP"))|if length==1 then .[0].key else error("Missing disposable backup volume") end')
@@ -168,10 +182,10 @@ if guest "sudo start-cli backup target info '$target' '$server' wrong-unfunded-c
 echo 'StartOS created an encrypted backup including the signed package.'
 guest 'sudo start-cli package uninstall paperclip-wallet'
 for attempt in $(seq 1 45); do
-    if guest "sudo test ! -e '$root/main/qa/sentinel' && sudo test ! -e '$root/jam/wallets/fixture.jmdat'"; then break; fi
+    if guest "sudo test ! -e '$root/main/wallet/db.sqlite' && sudo test ! -e '$root/jam/wallets/fixture.jmdat'"; then break; fi
     sleep 2
 done
-guest "sudo test ! -e '$root/main/qa/sentinel' && sudo test ! -e '$root/jam/wallets/fixture.jmdat'"
+guest "sudo test ! -e '$root/main/wallet/db.sqlite' && sudo test ! -e '$root/jam/wallets/fixture.jmdat'"
 guest "sudo start-cli package backup restore '$target' \"\$(cat /tmp/pc-qa-pw)\" paperclip-wallet"
 for attempt in $(seq 1 100); do
     if verify_tree >actual 2>/dev/null && cmp -s expected actual; then break; fi
@@ -183,4 +197,30 @@ sudo mv fixture/jam fixture/original
 sudo mkdir fixture/jam
 sudo tar -C fixture/jam -xf recovered.tar
 run_jam candidate
+# Open an independent copy of the restored SQLite database and compare its
+# verified regtest identity with the original. Never log the identity or keys.
+mkdir -m 700 fixture/restored-main
+guest "sudo tar -C '$root/main' -cf - wallet" >restored-main.tar
+sudo tar -C fixture/restored-main -xf restored-main.tar
+docker run --rm -i --network none -v "$lab/fixture:/fixture:ro" \
+    -v "$GITHUB_WORKSPACE/wallet-tests/deployment:/tests:ro" pc-qa-wallet:test python3 - <<'PYWALLET'
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+sys.path.insert(0, '/tests')
+from test_umbrel_restore import fingerprint
+with tempfile.TemporaryDirectory() as tmp:
+    identities = []
+    for variant in ('data', 'restored-main'):
+        data = Path(tmp,variant)
+        shutil.copytree(Path('/fixture',variant), data)
+        for file in ('db.sqlite','mnemonic','auth_token'):
+            entry = data/'wallet'/file
+            assert entry.stat().st_size and entry.stat().st_mode & 0o777 == 0o600
+        identities.append(fingerprint(data))
+    assert identities[0] == identities[1]
+print('PASS real Bark wallet recovered with original SQLite fingerprint, regtest network, mnemonic and owner token; SQLite integrity and private modes verified.')
+PYWALLET
 echo 'PASS StartOS 0.4.0.4 offline backup, wrong-password rejection, uninstall and actual restore; four volumes retain byte content, mode and ownership; encrypted Jars unlocks, original bond recovers without another broadcast.'
