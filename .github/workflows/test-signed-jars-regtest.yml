@@ -1,0 +1,17 @@
+name: Signed StartOS Jars on XBT Knots regtest
+on:
+  push:
+    branches: [codex/test-signed-jars-regtest]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  hosted-jars:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y squashfs-tools
+      - run: bash scripts/test-signed-jars.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
