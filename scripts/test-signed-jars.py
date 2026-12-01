@@ -49,7 +49,8 @@ def main():
     address = act('address', jar=0)['address']
     assert address.startswith('bcrt1')
     print('Hosted wallet created; regtest Jars deposit address verified', flush=True)
-    destination = rpc('getnewaddress', '', 'bech32')
+    miner = Node('http://127.0.0.1:18443/wallet/isolated-miner', Path('/node/.cookie'))
+    destination = miner.call('getnewaddress', ('', 'bech32'))
     block = mine(1,address)[0]
     mine(101,destination)
     paid = rpc('getblock',block,2)['tx'][0]
