@@ -33,8 +33,8 @@ import_image() {
 }
 for phase in old candidate; do
     if [ "$phase" = old ]; then
-        run=44812416984
-        version='0.10.0:13'
+        run=46679198693
+        version='0.10.0:17'
     else
         run=$CANDIDATE_RUN
         version=$CANDIDATE_VERSION
