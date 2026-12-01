@@ -6,7 +6,7 @@ umask 077
 lab=$(mktemp -d "$RUNNER_TEMP/startos-recovery.XXXXXX")
 cd "$lab"
 cleanup() {
-    if [ -f qemu.pid ]; then sudo kill "$(cat qemu.pid)" 2>/dev/null || true; fi
+    if [ -f qemu.pid ]; then sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; fi
 }
 trap cleanup EXIT
 test -c /dev/kvm
@@ -27,14 +27,16 @@ loop=$(sudo losetup --find --show --partscan "$lab/backup.raw")
 sudo mkfs.ext4 -q -L PCQA_BACKUP "${loop}p1"
 sudo losetup -d "$loop"
 cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+launch() {
 sudo qemu-system-x86_64 -machine q35,accel=kvm -cpu host -m 4608 -smp 3 \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
     -drive if=pflash,format=raw,file=vars.fd \
-    -drive file="$image",media=cdrom,id=installcd,readonly=on \
     -drive file=os.qcow2,format=qcow2,if=none,id=osdisk -device virtio-blk-pci,drive=osdisk,serial=paperclip-test-os \
     -drive file=backup.raw,format=raw,cache=writeback,if=none,id=backupdisk -device virtio-blk-pci,drive=backupdisk,serial=paperclip-test-backup \
-    -boot order=c,once=d -nic user,model=virtio-net-pci,restrict=on,hostfwd=tcp:127.0.0.1:18080-:80,hostfwd=tcp:127.0.0.1:18443-:443,hostfwd=tcp:127.0.0.1:12222-:22 \
+    "$@" -nic user,model=virtio-net-pci,restrict=on,hostfwd=tcp:127.0.0.1:18080-:80,hostfwd=tcp:127.0.0.1:18443-:443,hostfwd=tcp:127.0.0.1:12222-:22 \
     -display none -serial file:serial.log -monitor unix:control.sock,server,nowait -pidfile qemu.pid -daemonize
+}
+launch -boot order=c,once=d -drive file="$image",media=cdrom,id=installcd,readonly=on
 setup() { "$tool" -H http://127.0.0.1:18080 setup "$@"; }
 for attempt in $(seq 1 120); do
     if setup status --format json >status.json 2>/dev/null; then break; fi
@@ -63,22 +65,37 @@ jq -e '.status=="complete"' status.json >/dev/null
 setup complete --format json >result.json
 jq -er '.rootCa' result.json > synthetic-root.crt
 echo 'Disposable StartOS 0.4.0.4 setup completed.'
-# Eject the verified virtual installer before the firmware next searches disk.
-sudo python3 - <<'PY'
-import socket,time
-s=socket.socket(socket.AF_UNIX);s.connect('control.sock')
-s.sendall(b'eject -f installcd\n');time.sleep(0.5)
-PY
-setup exit >/dev/null || true
+# Boot the installed image from a cold start after the installer has cleanly
+# unmounted it. Keep the installer available until the first VM powers off.
+pid=$(sudo cat qemu.pid)
+setup shutdown >/dev/null
+for attempt in $(seq 1 60); do
+    if ! sudo kill -0 "$pid" 2>/dev/null; then break; fi
+    sleep 2
+done
+if sudo kill -0 "$pid" 2>/dev/null; then echo 'Installer failed to power off'; exit 1; fi
+launch -boot order=c
 sudo install -m 0644 synthetic-root.crt /usr/local/share/ca-certificates/pc-disposable-startos.crt
 sudo update-ca-certificates >/dev/null 2>&1
 echo '127.0.0.1 pc-recovery-qa.local' | sudo tee -a /etc/hosts >/dev/null
 host='https://pc-recovery-qa.local:18443'
 for attempt in $(seq 1 120); do
-    if curl -fsS --max-time 3 "$host/" -o /dev/null; then break; fi
+    if curl -fsS --max-time 3 "$host/" -o /dev/null 2>last-connection-error; then break; fi
     sleep 3
 done
-curl -fsS --max-time 8 "$host/" -o /dev/null
+if ! curl -fsS --max-time 8 "$host/" -o /dev/null; then
+    echo 'Installed boot failed to expose its verified HTTPS interface.'
+    if curl -sS --max-time 4 http://127.0.0.1:18080/ -o http-response; then
+        grep -oiE '<title>[^<]{1,60}' http-response || true
+    fi
+    setup status --format json 2>/dev/null | jq -c '{status}' || true
+    sudo python3 - <<'PYSCREEN'
+import socket,time
+s=socket.socket(socket.AF_UNIX);s.connect('control.sock');s.sendall(b'screendump boot-screen.ppm\n');time.sleep(1)
+PYSCREEN
+    sudo tesseract boot-screen.ppm stdout 2>/dev/null | grep -iE 'error|boot|startos|grub|disk|setup|efi|kernel|install|mount|reboot|serial|fail|shell' | head -14 || true
+    exit 1
+fi
 "$tool" -H "$host" auth login >/dev/null
 ssh-keygen -q -t ed25519 -N '' -f guest-key
 "$tool" -H "$host" ssh add "$(cat guest-key.pub)" >/dev/null
