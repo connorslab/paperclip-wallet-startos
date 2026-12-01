@@ -25,5 +25,5 @@ jobs:
       - run: bash scripts/test-signed-archives.sh
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: '46679198693'
-          CANDIDATE_VERSION: '0.10.0:17'
+          CANDIDATE_RUN: '46290004872'
+          CANDIDATE_VERSION: '0.10.0:16'

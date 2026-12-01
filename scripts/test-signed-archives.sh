@@ -64,8 +64,20 @@ PY
     docker stop -t 30 "$name" >/dev/null
     docker inspect --format '{{.State.ExitCode}}' "$name" | grep -qx '0'
     docker rm "$name" >/dev/null
+    import_image "$phase" jam
+    mkdir -p "$directory/cross-version"
+    if ! docker run --rm --network none --security-opt no-new-privileges --tmpfs /tmp \
+        -v "$directory/cross-version:/fixture" -e "ARCHIVE_PHASE=$phase" \
+        -v "$PWD/tests/deployment/jam/test_runtime.py:/tests/test_runtime.py:ro" \
+        -v "$PWD/scripts/test-archived-jam.py:/tests/upgrade.py:ro" \
+        "archive-$phase-jam:test" /opt/venv/bin/python /tests/upgrade.py \
+        >"$directory/cross.log" 2>&1; then
+        # Keep the synthetic signed transaction and local delegation out of CI logs.
+        grep -E '^  File "/tests|^\w+(Error|Exception):$' "$directory/cross.log" || true
+        exit 1
+    fi
+    grep -F 'Encrypted Jars, bond withdrawal recovery and session checks passed' "$directory/cross.log"
 done
-import_image candidate jam
 # Mount just the test module so Python must import the signed, installed code.
 # The wallet and chain in this suite are deterministic unfunded regtest fixtures.
 if ! docker run --rm --network none --security-opt no-new-privileges --tmpfs /tmp \
