@@ -40,6 +40,15 @@ for phase in old candidate; do
         version=$CANDIDATE_VERSION
     fi
     target="$directory/$phase"
+    if [ "$phase" = candidate ]; then
+        # The other architecture can finish later. Verify each signed artifact
+        # as soon as its native packaging job has uploaded it.
+        for attempt in $(seq 1 36); do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" --jq ".artifacts | map(select(.name == \"paperclip-test-$arch\" and .expired == false)) | length")
+            if [ "$count" = 1 ]; then break; fi
+            sleep 20
+        done
+    fi
     gh run download "$run" -R "$GITHUB_REPOSITORY" -n "paperclip-test-$arch" -D "$target"
     archive="$target/paperclip-wallet_$arch.s9pk"
     (cd "$target" && sha256sum -c "paperclip-wallet_$arch.s9pk.sha256")
