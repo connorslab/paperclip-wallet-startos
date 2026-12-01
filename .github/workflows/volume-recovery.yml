@@ -1,0 +1,25 @@
+name: Test StartOS volume backup and restore
+on:
+  push:
+    branches: [codex/test-volume-restore]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - name: Execute the pinned StartOS SDK backup and restore with empty volumes
+        run: |
+          set -euo pipefail
+          test ! -e /media/startos
+          sudo mkdir /media/startos
+          sudo unshare --mount --net --propagation private bash -euc '
+            mount -t tmpfs -o mode=0700,nodev,nosuid tmpfs /media/startos
+            PAPERCLIP_DISPOSABLE_BACKUP_TEST=1 "$1" scripts/test-volume-recovery.cjs
+          ' -- "$(command -v node)"
