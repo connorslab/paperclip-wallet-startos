@@ -1,0 +1,44 @@
+name: Publish BasicSwap revision 25 to the Paperclip registry
+on:
+  push:
+    branches: [release/basicswap-startos-r25]
+    paths: [.github/workflows/publish-basicswap-r25.yml]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BASE_URL: https://start9.paperclip-xbt.xyz/packages/basicswap/0.1.0-r25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify release and registry client
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download start-registry/v1.2.1 -R Start9Labs/start-technologies -p start-registry_1.2.1_amd64.deb
+          echo 'bc6c91c753a2e1979d071b45a5d0f822cbaceaf6dcea1a0e25b9cf376bd936e8  start-registry_1.2.1_amd64.deb' | sha256sum -c -
+          dpkg-deb -x start-registry_1.2.1_amd64.deb registry-tool
+          for asset in basicswap_x86_64.s9pk SHA256SUMS SHA256SUMS.asc; do
+            curl -fsS --retry 3 "$BASE_URL/$asset" -o "$asset"
+          done
+          gpg --import paperclip-release-signing-key.asc
+          gpg --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS | grep -F 'AC121D21CE3BB408763DD608165128AF9E2F3216'
+          echo '906f4d37d04274a823ec12db4c00e0bbe5c5fe8c5a5da1884afc38010a64c61c  basicswap_x86_64.s9pk' | diff - SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Index the verified x86-64 archive
+        env:
+          DEV_KEY: ${{ secrets.DEV_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$DEV_KEY" > "$key"
+          openssl pkey -in "$key" -pubout > "$RUNNER_TEMP/registry-pub.pem"
+          grep -Fx 'MCowBQYDK2VwAyEAxq5F3bx/2Vx64lL8PxlgBtAfLeNMrxUIWBQe4Qpwfi4=' "$RUNNER_TEMP/registry-pub.pem"
+          registry-tool/usr/bin/start-registrybox start-registry -r https://start9.paperclip-xbt.xyz --id-key-path "$key" package add basicswap_x86_64.s9pk --url "$BASE_URL/basicswap_x86_64.s9pk"
