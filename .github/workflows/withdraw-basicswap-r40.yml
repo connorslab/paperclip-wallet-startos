@@ -1,0 +1,37 @@
+name: Withdraw BasicSwap revision 40 from the Paperclip registry
+on:
+  push:
+    branches: [withdraw/basicswap-startos-r40]
+    paths: [.github/workflows/withdraw-basicswap-r40.yml]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BASE_URL: https://start9.paperclip-xbt.xyz/packages/basicswap/0.1.0-r40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify release and registry client
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download start-registry/v1.2.1 -R Start9Labs/start-technologies -p start-registry_1.2.1_amd64.deb
+          echo 'bc6c91c753a2e1979d071b45a5d0f822cbaceaf6dcea1a0e25b9cf376bd936e8  start-registry_1.2.1_amd64.deb' | sha256sum -c -
+          dpkg-deb -x start-registry_1.2.1_amd64.deb registry-tool
+      - name: Withdraw only BasicSwap 0.1.0:40
+        env:
+          DEV_KEY: ${{ secrets.DEV_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$DEV_KEY" > "$key"
+          openssl pkey -in "$key" -pubout > "$RUNNER_TEMP/registry-pub.pem"
+          grep -Fx 'MCowBQYDK2VwAyEAxq5F3bx/2Vx64lL8PxlgBtAfLeNMrxUIWBQe4Qpwfi4=' "$RUNNER_TEMP/registry-pub.pem"
+          registry-tool/usr/bin/start-registrybox start-registry -r https://start9.paperclip-xbt.xyz --id-key-path "$key" package remove basicswap 0.1.0:40
