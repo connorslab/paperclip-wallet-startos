@@ -1,0 +1,53 @@
+name: Index signed Paperclip DATUM 1.1.3 revision 8
+on:
+  push:
+    branches: [registry/paperclip-datum-1.1.3-r8]
+    paths: [.github/workflows/publish-datum-113-r8.yml]
+permissions:
+  contents: read
+concurrency:
+  group: publish-registry
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      SOURCE: connorslab/paperclip-umbrel-app-store
+      TAG: paperclip-datum-1.1.3-r8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify the signed release and registry client
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download start-registry/v1.2.1 -R Start9Labs/start-technologies -p start-registry_1.2.1_amd64.deb
+          echo 'bc6c91c753a2e1979d071b45a5d0f822cbaceaf6dcea1a0e25b9cf376bd936e8  start-registry_1.2.1_amd64.deb' | sha256sum -c -
+          dpkg-deb -x start-registry_1.2.1_amd64.deb registry-tool
+          gh release download "$TAG" -R "$SOURCE" -D datum
+          gpg --import paperclip-release-signing-key.asc
+          cd datum
+          echo '9e7c44c3a9dd5d2ece274bb38a63f0d80583748a4707ef20e8024323be1e280f  SHA256SUMS' | sha256sum -c -
+          gpg --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS | grep -F 'VALIDSIG C286AC4A28045C7BDFDB4EA88DB2EC047CA729C5 '
+          sha256sum -c SHA256SUMS
+          for arch in x86_64 aarch64; do
+            jq -e '.id=="paperclip-datum" and .version=="1.1.3:6"' "manifest-$arch.json"
+          done
+      - name: Submit both verified architectures to Paperclip
+        env:
+          DEV_KEY: ${{ secrets.DEV_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$DEV_KEY" > "$key"
+          unset DEV_KEY
+          openssl pkey -in "$key" -pubout | grep -Fx 'MCowBQYDK2VwAyEAxq5F3bx/2Vx64lL8PxlgBtAfLeNMrxUIWBQe4Qpwfi4='
+          for arch in x86_64 aarch64; do
+            file="paperclip-datum_${arch}.s9pk"
+            registry-tool/usr/bin/start-registrybox start-registry -r https://start9.paperclip-xbt.xyz --id-key-path "$key" package add "datum/$file" --url "https://github.com/$SOURCE/releases/download/$TAG/$file"
+          done
