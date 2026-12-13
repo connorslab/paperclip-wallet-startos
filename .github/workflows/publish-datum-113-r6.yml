@@ -30,7 +30,7 @@ jobs:
           gh release download "$TAG" -R "$SOURCE" -D datum
           gpg --import paperclip-release-signing-key.asc
           cd datum
-          echo '248bf9ef1c2e8114202c5368be052133875ea82a6fa0b9b2ce3d6a695e3b36bb  SHA256SUMS' | sha256sum -c -
+          echo 'a578dc8c3d56db510fae8fe1f1c435a9e0ea8dd415a6a34d3a9013ebfb4067e0  SHA256SUMS' | sha256sum -c -
           gpg --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS | grep -F 'VALIDSIG C286AC4A28045C7BDFDB4EA88DB2EC047CA729C5 '
           sha256sum -c SHA256SUMS
           for arch in x86_64 aarch64; do
