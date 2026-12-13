@@ -1,6 +1,8 @@
 # Paperclip Wallet · Beta
 
-Revision 0.10.0:20 opens on your on-chain balance. Review the recipient, network fee and total before you send. USD estimates use cached XBT.live prices. After submitting, check **Activity** for confirmation. **View on mempool.guide** shares that transaction ID with the explorer. If the result is uncertain, check its saved status before trying again.
+Revision 0.10.0:21 fixes a fresh install error involving `/data/wallet/tor`. Back up the complete app and wait for payments and CoinJoins to finish before updating in place. If setup is still pending after the update, retry creation or restore. Leave existing files intact.
+
+The wallet opens on your on-chain balance. Review the recipient, network fee and total before you send. USD estimates use cached XBT.live prices. After submitting, check **Activity** for confirmation. **View on mempool.guide** shares that transaction ID with the explorer. If the result is uncertain, check its saved status before trying again.
 
 Jars shows how much one jar can offer after allowing for maker change. Review the minimum under maker setup and check the order book for your offer. In **Jars → Pair a phone**, choose your server address and scan the new code from the mobile wallet.
 
