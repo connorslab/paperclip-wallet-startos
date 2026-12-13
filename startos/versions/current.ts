@@ -1,9 +1,9 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 export const current = VersionInfo.of({
-  version: '0.10.0:21',
+  version: '0.10.0:22',
   releaseNotes: {
     en_US:
-      'Fixes creation and restore when Tor starts before wallet setup. Upgrade in place after backing up and finishing any payments or CoinJoins. Retry setup only if no wallet exists. Existing Tor state stays on the same volume.',
+      'The on-chain balance opens on native SegWit. Switch to Taproot on the same card to access existing Taproot addresses and funds. The accounts keep separate histories and switching never moves funds. Includes the first-run Tor folder fix.',
   },
   migrations: { up: async () => {}, down: IMPOSSIBLE },
 })
