@@ -34,7 +34,7 @@ import_image() {
 for phase in old candidate; do
     if [ "$phase" = old ]; then
         case "$PREVIOUS_REVISION" in
-            20) run=49070352005 ;;
+            23) run=49135440921 ;;
             22) run=49086251052 ;;
             *) exit 2 ;;
         esac

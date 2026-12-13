@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
-        previous: [20, 22]
+        previous: [22, 23]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -20,12 +20,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: connorslab/paperclip-wallet-app
-          ref: cc9d7c43a1a3096a88aec969f4f8b485d0f77ce6
+          ref: 377c7b6fef91aec6bf233361d9167dbdf0839394
           path: tests
       - run: sudo apt-get update -qq && sudo apt-get install -y squashfs-tools protobuf-compiler
       - run: bash scripts/test-signed-archives.sh
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_REVISION: ${{ matrix.previous }}
-          CANDIDATE_RUN: '49135440921'
-          CANDIDATE_VERSION: '0.10.0:23'
+          CANDIDATE_RUN: '49169694246'
+          CANDIDATE_VERSION: '0.10.0:24'
