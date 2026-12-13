@@ -1,6 +1,10 @@
 # Paperclip Wallet · Beta
 
-Revision 0.10.0:22 opens the on-chain card on native SegWit. Select **Taproot** on the same card for existing Taproot funds and addresses. Switching changes which account you send from and receive into. It never moves funds. Immature mining rewards show the remaining block wait and flag extended coinbase maturity (CBM).
+Revision 0.10.0:23 lets you choose confirmed coins from **UTXOs → Send from coins** or **Send → Choose coins**. Send Max deducts the fee from only those coins. Review the inputs, change and network fee. Combining coins can link addresses. Choose **Use automatic** to return to automatic selection.
+
+Press Enter after entering your Jars password to unlock. Compare maker fees at your minimum without changing your settings. Open Lightning to set up CLN or LND and choose direct or Tor access.
+
+The wallet opens the on-chain card on native SegWit. Select **Taproot** on the same card for existing Taproot funds and addresses. Switching changes which account you send from and receive into. It never moves funds. Immature mining rewards show the remaining block wait and flag extended coinbase maturity (CBM).
 
 This update also fixes a fresh install error involving `/data/wallet/tor`. Back up the complete app and wait for payments and CoinJoins to finish before updating in place. If setup is still pending after the update, retry creation or restore. Leave existing files intact.
 

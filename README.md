@@ -1,12 +1,13 @@
 # Paperclip Wallet for StartOS 0.4 · Beta
 
-## Release candidate 0.10.0:22
+## Release candidate 0.10.0:23
 
-This branch builds wallet source `1c4a2f404b12c3eafe01de1a7baeae8aca2c62a5`
+This branch builds wallet source `cc9d7c43a1a3096a88aec969f4f8b485d0f77ce6`
 from `./upstream` using the manifest's Docker build source. The branch/manual
 `test-candidate.yml` workflow checks out that exact revision, runs isolated daemon
 tests and signs both architectures with the existing package identity. It uploads
 test artifacts only; it does not publish a registry entry, image or release.
+Revision 23 adds exact on-chain input selection for hot and QR signing wallets, separate payment and funding panels, CLN and LND setup guidance, Jars keyboard login, and maker fee comparisons.
 Revision 22 defaults to native SegWit for the on-chain card. Both BIP84 and BIP86 remain in the same wallet backup with independent balances, histories and address indexes. Browser selection is per tab and per hot wallet.
 Revision 21 moves managed Tor state from `/data/wallet/tor` to `/data/wallet-tor` before setup. The wallet and Tor stay on the same backed-up volume. Conflicting directories stop startup without overwriting either copy.
 Revision 20 adds the on-chain overview, Electrum provider choices, cached XBT.live estimates and transaction receipts. The explorer opens only on request for XBT mainnet transactions.

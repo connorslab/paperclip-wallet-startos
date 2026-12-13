@@ -18,7 +18,7 @@ export const manifest = setupManifest({
           dockerfile: './upstream/deployment/Dockerfile',
           buildArgs: {
             BARK_VERSION: '0.10.0',
-            GIT_HASH: '1c4a2f404b12c3eafe01de1a7baeae8aca2c62a5',
+            GIT_HASH: 'cc9d7c43a1a3096a88aec969f4f8b485d0f77ce6',
           },
         },
       },
