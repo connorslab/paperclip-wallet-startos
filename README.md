@@ -2,7 +2,7 @@
 
 ## Release candidate 0.10.0:22
 
-This branch builds wallet source `82b42e71ee8e3e0e328c8efbfc1ad1b724e39378`
+This branch builds wallet source `1c4a2f404b12c3eafe01de1a7baeae8aca2c62a5`
 from `./upstream` using the manifest's Docker build source. The branch/manual
 `test-candidate.yml` workflow checks out that exact revision, runs isolated daemon
 tests and signs both architectures with the existing package identity. It uploads
