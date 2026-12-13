@@ -19,11 +19,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: connorslab/paperclip-wallet-app
-          ref: 3a8b89c9af11aeb0bacf2c6e507a4f7bb5e2e850
+          ref: cba4a13d54d0cd3ac10c182f859dfe41ec155609
           path: tests
-      - run: sudo apt-get update -qq && sudo apt-get install -y squashfs-tools
+      - run: sudo apt-get update -qq && sudo apt-get install -y squashfs-tools protobuf-compiler
       - run: bash scripts/test-signed-archives.sh
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: '49070352005'
-          CANDIDATE_VERSION: '0.10.0:20'
+          CANDIDATE_RUN: '49080613579'
+          CANDIDATE_VERSION: '0.10.0:21'

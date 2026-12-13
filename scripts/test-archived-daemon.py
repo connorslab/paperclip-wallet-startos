@@ -31,11 +31,14 @@ assert json.loads(fetch('/api/v1/wallet', True)) == {'fingerprint': None}
 assert b'id="create-wallet"' in fetch('/')
 assert b"api('wallet')" in fetch('/app.js')
 # Only the synthetic, unfunded volume is shared between the old and new daemon.
-proof = root / 'prior-startos-token'
+proof = root.parent / 'prior-startos-token'
 if os.environ['ARCHIVE_PHASE'] == 'old':
+    (root / 'tor/upgrade-test').write_bytes(b'keep')
     proof.write_bytes(token_file.read_bytes())
     proof.chmod(0o600)
 else:
+    assert not (root / 'tor').exists()
+    assert (root.parent / 'wallet-tor/upgrade-test').read_bytes() == b'keep'
     assert proof.read_bytes() == token_file.read_bytes(), 'Update changed the owner access token'
     # Exercise the new Rust dispatcher without a wallet or external service.
     request = Request(origin + '/api/v1/joinblaket/request',

@@ -33,8 +33,8 @@ import_image() {
 }
 for phase in old candidate; do
     if [ "$phase" = old ]; then
-        run=46724974947
-        version='0.10.0:18'
+        run=49070352005
+        version='0.10.0:20'
     else
         run=$CANDIDATE_RUN
         version=$CANDIDATE_VERSION
@@ -70,6 +70,10 @@ PY
     done
     docker exec "$name" python3 /usr/local/lib/paperclip/health.py
     docker exec --user 1000:1000 "$name" python3 /test.py
+    if [ "$phase" = candidate ]; then
+        docker cp "$name:/usr/local/bin/paperclip-walletd" "$directory/paperclip-walletd"
+        python3 tests/scripts/test-server-setup.py "$directory/paperclip-walletd"
+    fi
     docker stop -t 30 "$name" >/dev/null
     docker inspect --format '{{.State.ExitCode}}' "$name" | grep -qx '0'
     docker rm "$name" >/dev/null
