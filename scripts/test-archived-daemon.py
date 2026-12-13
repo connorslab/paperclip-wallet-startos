@@ -33,10 +33,14 @@ assert b"api('wallet')" in fetch('/app.js')
 # Only the synthetic, unfunded volume is shared between the old and new daemon.
 proof = root.parent / 'prior-startos-token'
 if os.environ['ARCHIVE_PHASE'] == 'old':
-    (root / 'tor/upgrade-test').write_bytes(b'keep')
+    tor = root / 'tor' if (root / 'tor').is_dir() else root.parent / 'wallet-tor'
+    (tor / 'upgrade-test').write_bytes(b'keep')
     proof.write_bytes(token_file.read_bytes())
     proof.chmod(0o600)
 else:
+    assert b'id="coin-picker"' in fetch('/')
+    assert b'Verify' in fetch('/remote-node.js') or b'Verify' in fetch('/')
+    assert b'chooseCoins' in fetch('/ledger.js')
     assert not (root / 'tor').exists()
     assert (root.parent / 'wallet-tor/upgrade-test').read_bytes() == b'keep'
     assert proof.read_bytes() == token_file.read_bytes(), 'Update changed the owner access token'

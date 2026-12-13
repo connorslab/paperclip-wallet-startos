@@ -12,6 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        previous: [20, 22]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -25,5 +26,6 @@ jobs:
       - run: bash scripts/test-signed-archives.sh
         env:
           GH_TOKEN: ${{ github.token }}
+          PREVIOUS_REVISION: ${{ matrix.previous }}
           CANDIDATE_RUN: '49135440921'
           CANDIDATE_VERSION: '0.10.0:23'
