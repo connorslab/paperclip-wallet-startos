@@ -1,12 +1,14 @@
 # Paperclip Wallet for StartOS 0.4 · Beta
 
-## Release candidate 0.10.0:18
+## Release candidate 0.10.0:20
 
-This branch builds wallet source `e1e05072b8f9dd183c91215bcc993d2fc7249cbf`
+This branch builds wallet source `aae8a87594a1a7514f92a46278e9e37685f7f3cc`
 from `./upstream` using the manifest's Docker build source. The branch/manual
 `test-candidate.yml` workflow checks out that exact revision, runs isolated daemon
 tests and signs both architectures with the existing package identity. It uploads
 test artifacts only; it does not publish a registry entry, image or release.
+Revision 20 adds the on-chain overview, Electrum provider choices, cached XBT.live estimates and transaction receipts. The explorer opens only on request for XBT mainnet transactions.
+Maker setup checks the proposed terms against the maker’s eligible coins and change reserve. The order book can identify the wallet’s own advertised offer.
 The candidate includes first-run Jars creation and password-verified backup in
 the owner UI, current payment-recovery fixes, and reusable BOLT12 Bridge conversions. Phone grants cannot create wallets or export recovery words.
 The Jars order book shows supported public offers with fee/capacity sorting,

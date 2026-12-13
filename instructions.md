@@ -1,6 +1,8 @@
 # Paperclip Wallet · Beta
 
-Package revision 0.10.0:18 verifies the HTTPS endpoint used by phone pairing. In **Jars → Pair a phone**, choose your server address and scan the new code from the mobile wallet.
+Revision 0.10.0:20 opens on your on-chain balance. Review the recipient, network fee and total before you send. USD estimates use cached XBT.live prices. After submitting, check **Activity** for confirmation. **View on mempool.guide** shares that transaction ID with the explorer. If the result is uncertain, check its saved status before trying again.
+
+Jars shows how much one jar can offer after allowing for maker change. Review the minimum under maker setup and check the order book for your offer. In **Jars → Pair a phone**, choose your server address and scan the new code from the mobile wallet.
 
 Check the Paperclip Ark service's live status before funding. Start with a small
 amount. This app is for Bitcoin Blake2b (XBT); SHA-256 BTC nodes are incompatible.
