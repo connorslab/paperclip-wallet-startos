@@ -6,7 +6,7 @@ export const manifest = setupManifest({
   license: 'MIT',
   packageRepo: 'https://github.com/connorslab/paperclip-wallet-startos',
   upstreamRepo: 'https://github.com/connorslab/paperclip-wallet-app',
-  marketingUrl: 'https://ark.paperclip-xbt.xyz/wallet/',
+  marketingUrl: 'https://paperclip-xbt.xyz/wallet/',
   donationUrl: null,
   description: { short, long },
   volumes: ['main', 'jam', 'jam-rpc', 'jam-public'],
@@ -18,7 +18,7 @@ export const manifest = setupManifest({
           dockerfile: './upstream/deployment/Dockerfile',
           buildArgs: {
             BARK_VERSION: '0.10.0',
-            GIT_HASH: 'aae8a87594a1a7514f92a46278e9e37685f7f3cc',
+            GIT_HASH: '3a8b89c9af11aeb0bacf2c6e507a4f7bb5e2e850',
           },
         },
       },
