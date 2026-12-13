@@ -11,7 +11,7 @@ const dict = {
   'Paste this token into the wallet. Do not share it.': 8,
   'Access token': 9,
   'Node connection': 10,
-  'Reuse the installed XBT node or enter RPC settings in the wallet.': 11,
+  'Select an XBT indexer, the installed Knots node or a manual connection. Jars uses Knots separately.': 11,
   'This selects a connection for new wallets. Existing wallet settings are preserved.': 12,
   'Jars node connection': 13,
   'The restricted Jars RPC listener is ready': 14,

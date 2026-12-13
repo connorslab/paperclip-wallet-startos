@@ -6,7 +6,7 @@ export const manifest = setupManifest({
   license: 'MIT',
   packageRepo: 'https://github.com/connorslab/paperclip-wallet-startos',
   upstreamRepo: 'https://github.com/connorslab/paperclip-wallet-app',
-  marketingUrl: 'https://ark.paperclippool.xyz/wallet/',
+  marketingUrl: 'https://ark.paperclip-xbt.xyz/wallet/',
   donationUrl: null,
   description: { short, long },
   volumes: ['main', 'jam', 'jam-rpc', 'jam-public'],
@@ -18,7 +18,7 @@ export const manifest = setupManifest({
           dockerfile: './upstream/deployment/Dockerfile',
           buildArgs: {
             BARK_VERSION: '0.10.0',
-            GIT_HASH: 'e1e05072b8f9dd183c91215bcc993d2fc7249cbf',
+            GIT_HASH: '3f2940b8c9efa8d6aad92b7945fc142f30cd9708',
           },
         },
       },
@@ -35,6 +35,38 @@ export const manifest = setupManifest({
     },
   },
   dependencies: {
+    'fulcrum': {
+      description: 'Local Electrum index for XBT. Configure the indexer for BLAKE2b.',
+      optional: true,
+      metadata: {
+        title: 'Fulcrum',
+        icon: 'https://raw.githubusercontent.com/Start9Labs/fulcrum-startos/HEAD/icon.png',
+      },
+    },
+    'fulcrum-pruned': {
+      description: 'Local Electrum index for XBT. Configure the indexer for BLAKE2b.',
+      optional: true,
+      metadata: {
+        title: 'Fulcrum Pruned',
+        icon: 'https://raw.githubusercontent.com/paulscode/fulcrum-pruned/HEAD/dep-icon.png',
+      },
+    },
+    'electrs': {
+      description: 'Local Electrum index for XBT. Configure the indexer for BLAKE2b.',
+      optional: true,
+      metadata: {
+        title: 'Electrs',
+        icon: 'https://raw.githubusercontent.com/Start9Labs/electrs-startos/HEAD/icon.svg',
+      },
+    },
+    'electrs-pruned': {
+      description: 'Local Electrum index for XBT. Configure the indexer for BLAKE2b.',
+      optional: true,
+      metadata: {
+        title: 'Electrs Pruned',
+        icon: 'https://raw.githubusercontent.com/paulscode/electrs-pruned-startos/HEAD/dep-icon.png',
+      },
+    },
     'knots-blake2b': {
       description: 'Use the installed Blake2b node for wallet RPC.',
       optional: true,

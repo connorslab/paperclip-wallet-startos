@@ -1,9 +1,9 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 export const current = VersionInfo.of({
-  version: '0.10.0:18',
+  version: '0.10.0:20',
   releaseNotes: {
     en_US:
-      'Jars verifies the phone pairing endpoint against the host certificate before creating a QR code. Existing wallet and Jars data carry forward.',
+      'On-chain balances, UTXOs and addresses now lead the wallet. Scan payment QR codes on mobile and check remaining blocks on immature mining rewards. Choose Electrs or Fulcrum for new wallets, including pruned variants. The experimental Ark default is now ark.paperclip-xbt.xyz. Existing connections are preserved.',
   },
   migrations: { up: async () => {}, down: IMPOSSIBLE },
 })

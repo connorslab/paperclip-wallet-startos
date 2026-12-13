@@ -51,6 +51,18 @@ async function scenario(saved, bridge = '127.0.0.1:18443', addresses = ['http://
     assert(!items.jam.subcontainer.mounts.items.some(item=>item.dependency),'Jam never mounts node credentials');
     assert(items['jam-rpc'].subcontainer.mounts.items.some(item=>item.dependency?.readonly));
   }
+  for (const backend of ['fulcrum', 'fulcrum-pruned', 'electrs', 'electrs-pruned']) {
+    for (const bundledJam of [true, false]) {
+      const {deps, items, bridgeRequests} = await scenario({backend, bundledJam});
+      assert.equal(deps[backend].kind, 'running');
+      assert.equal(Object.keys(deps).length, bundledJam ? 2 : 1);
+      assert.equal(Boolean(deps['knots-blake2b']), bundledJam);
+      assert.equal(bridgeRequests, Number(bundledJam));
+      assert.equal(items.wallet.exec.env.PAPERCLIP_STARTOS_INDEXER, backend);
+      assert.equal(items.wallet.exec.env.PAPERCLIP_NODE_RPC_URL, undefined);
+      assert(!items.wallet.subcontainer.mounts.items.some(item => item.dependency));
+    }
+  }
   const https=await scenario({},'127.0.0.1:18443',['http://[fe80::1%4]:8080','https://start.local:50398/',onion,'https://user@evil.test/','https://evil.test/?secret=value']);
   assert.equal(https.items.wallet.exec.env.BARKD_JARS_PAIRING_HTTPS_ORIGINS,'["https://start.local:50398/"]');
   assert.equal(https.items.wallet.exec.env.BARKD_JARS_PAIRING_CA_PEM,'public-root','Use last certificate, never the minted leaf');
@@ -89,3 +101,5 @@ async function scenario(saved, bridge = '127.0.0.1:18443', addresses = ['http://
   const absent=await scenario({},null);assert(absent.items.wallet);assert.equal(absent.items.jam,null);assert(absent.deps['knots-blake2b']);
   console.log('PASS fresh/upgrade Jars defaults, independent node selection, explicit disable, missing dependency and credential isolation');
 })().catch(error=>{console.error(error);process.exit(1);});
+
+require('node:assert/strict').match(require('node:fs').readFileSync('startos/main.ts', 'utf8'), /BARKD_UI_DEFAULT_ARK_SERVER: 'https:\/\/ark\.paperclip-xbt\.xyz'/);

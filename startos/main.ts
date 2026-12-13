@@ -36,6 +36,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
     readonly: false,
   })
   const nodeEnv: Record<string, string> = {}
+  if (backend && backend !== 'manual' && backend !== 'knots-blake2b') {
+    nodeEnv.PAPERCLIP_STARTOS_INDEXER = backend
+  }
   let jamRpcURL = ''
   if (backend === 'knots-blake2b' || bundledJam) {
     const rpc = await sdk.host
@@ -86,7 +89,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         user: 'root',
         runAsInit: true,
         env: {
-          BARKD_UI_DEFAULT_ARK_SERVER: 'https://ark.paperclippool.xyz',
+          BARKD_UI_DEFAULT_ARK_SERVER: 'https://ark.paperclip-xbt.xyz',
           PAPERCLIP_XBT_MAINNET: '1',
           BARKD_JARS_PAIRING_ONION: pairingOnion,
           BARKD_JARS_PAIRING_HTTPS_ORIGINS: JSON.stringify(pairingHTTPS),

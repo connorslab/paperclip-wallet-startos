@@ -6,13 +6,17 @@ Check the Paperclip Ark service's live status before funding. Start with a small
 amount. This app is for Bitcoin Blake2b (XBT); SHA-256 BTC nodes are incompatible.
 
 1. For PaulsCode's installed **Knots (BLAKE2b) Companion**, choose it under
-   **Actions → Node connection**. Otherwise keep **Manual RPC**. Start the app.
+   **Actions → Node connection**. For a local XBT indexer, select **Fulcrum** or **Electrs**, including the
+   pruned version if installed. Set the indexer to the XBT chain and let it
+   sync first. For an external server, choose **Manual RPC or Electrum**.
+   Start the app.
    Use **Actions → Show wallet access token**. Keep it private.
 2. Open the wallet interface and paste the token.
-3. Keep `https://ark.paperclippool.xyz` as the Ark server. Select XBT mainnet and
-   choose **Use installed XBT node** when it is ready. Its RPC address and
-   authentication are supplied automatically. Manual RPC remains available for
-   other compatible nodes. Existing wallet connections are preserved.
+3. Keep `https://ark.paperclip-xbt.xyz` as the Ark server. Select XBT mainnet and
+   check the selected server. A local indexer shows its name. For manual
+   Electrum, specify the server URL and port. Onion addresses use Tor.
+   Jars needs the Knots companion even if the main wallet uses an indexer.
+   Existing wallets keep their saved connection.
 4. Back up the complete app data before funding. A seed alone cannot restore all
    Ark recovery state. Track expiry deadlines.
 

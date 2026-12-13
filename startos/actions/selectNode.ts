@@ -6,10 +6,14 @@ const inputSpec = sdk.InputSpec.of({
   backend: sdk.Value.select({
     name: i18n('Node connection'),
     description: i18n(
-      'Reuse the installed XBT node or enter RPC settings in the wallet.',
+      'Select an XBT indexer, the installed Knots node or a manual connection. Jars uses Knots separately.',
     ),
     values: {
-      manual: 'Manual RPC',
+      manual: 'Manual RPC or Electrum',
+      fulcrum: 'Local Fulcrum',
+      'fulcrum-pruned': 'Local Fulcrum (pruned)',
+      electrs: 'Local Electrs',
+      'electrs-pruned': 'Local Electrs (pruned)',
       'knots-blake2b': 'Knots (BLAKE2b) Companion',
     },
     default: 'manual',
@@ -21,7 +25,7 @@ export const selectNode = sdk.Action.withInput(
   async () => ({
     name: i18n('Node connection'),
     description: i18n(
-      'Reuse the installed XBT node or enter RPC settings in the wallet.',
+      'Select an XBT indexer, the installed Knots node or a manual connection. Jars uses Knots separately.',
     ),
     warning: i18n(
       'This selects a connection for new wallets. Existing wallet settings are preserved.',

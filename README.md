@@ -23,7 +23,7 @@ An in-place update requires a complete stopped-wallet backup first. Production,
 restore, ARM hardware and live payment acceptance remain separate gates.
 
 This wrapper packages the public Paperclip wallet image for x86_64 and aarch64.
-New wallets point to https://ark.paperclippool.xyz. Keys stay on the user's host.
+New wallets point to https://ark.paperclip-xbt.xyz. Keys stay on the user's host.
 The Paperclip Ark service is open in beta. Check its live status before funding.
 
 Package revision **0.10.0:0** integrates Bark 0.8.1 with XBT support. It improves
@@ -99,6 +99,14 @@ Reduces ordinary Ark-to-Ark recovery allocations by 33.5% on compatible servers:
 
 
 ## Installed node setup
+
+For a new wallet, Node connection can select the XBT instance of Fulcrum,
+Fulcrum Pruned, Electrs or Electrs Pruned. StartOS requires the selected service
+to run. The wallet uses its internal Electrum endpoint at
+`tcp://<package-id>.startos:50001`. The client checks the protocol, genesis
+and activated XBT header format. There is no public server fallback.
+Bundled Jars independently requires the Knots companion for restricted RPC.
+
 
 The wrapper provides a **Node connection** action. Select the
 installed Knots Blake2b companion to reuse its RPC address and rotating cookie.
