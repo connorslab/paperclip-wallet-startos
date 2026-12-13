@@ -1,6 +1,10 @@
 # Paperclip Wallet · Beta
 
-Revision 0.10.0:23 lets you choose confirmed coins from **UTXOs → Send from coins** or **Send → Choose coins**. Send Max deducts the fee from only those coins. Review the inputs, change and network fee. Combining coins can link addresses. Choose **Use automatic** to return to automatic selection.
+Revision 0.10.0:24 shows the number of blocks left while Paperclip prepares transaction history. Leave Knots and Paperclip running until the check passes.
+
+For a new wallet, use HTTPS or Tor. Write down each seed word in order. Type all the words from your backup to verify them before the wallet is saved. Stay on the setup page until you finish. Existing wallets do not require seed entry. Never give the words to support.
+
+You can choose confirmed coins from **UTXOs → Send from coins** or **Send → Choose coins**. Send Max deducts the fee from only those coins. Review the inputs, change and network fee. Combining coins can link addresses. Choose **Use automatic** to return to automatic selection.
 
 Press Enter after entering your Jars password to unlock. Compare maker fees at your minimum without changing your settings. Open Lightning to set up CLN or LND and choose direct or Tor access.
 
