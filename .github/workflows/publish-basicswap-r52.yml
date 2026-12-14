@@ -28,7 +28,7 @@ jobs:
           done
           gpg --import paperclip-release-signing-key.asc
           gpg --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS | grep -F 'AC121D21CE3BB408763DD608165128AF9E2F3216'
-          echo '28667ef662d0cbe302caff991fb8a5ea62f1921c298a2e90365c75525f0feb85  basicswap_x86_64.s9pk' | diff - SHA256SUMS
+          echo 'e71358731ebfdf0fcf6274bdb41cb14a2a0ffdf9df487700a5969cf50e511e02  basicswap_x86_64.s9pk' | diff - SHA256SUMS
           sha256sum -c SHA256SUMS
       - name: Index the verified x86-64 archive
         env:
