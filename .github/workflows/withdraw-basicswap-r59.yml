@@ -1,8 +1,8 @@
-name: Publish BasicSwap revision 59 to the Paperclip registry
+name: Withdraw only BasicSwap revision 59
 on:
   push:
-    branches: [release/basicswap-startos-r59]
-    paths: [.github/workflows/publish-basicswap-r59.yml]
+    branches: [release/withdraw-basicswap-r59]
+    paths: [.github/workflows/withdraw-basicswap-r59.yml]
 permissions:
   contents: read
 jobs:
@@ -30,7 +30,7 @@ jobs:
           gpg --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS | grep -F 'AC121D21CE3BB408763DD608165128AF9E2F3216'
           echo '07ff2c6385ab69d3e14b21b8c5b8f126d677a393ce548c37dde3c5a5ebc95c6f  basicswap_x86_64.s9pk' | diff - SHA256SUMS
           sha256sum -c SHA256SUMS
-      - name: Index the verified x86-64 archive
+      - name: Remove only verified revision 59
         env:
           DEV_KEY: ${{ secrets.DEV_KEY }}
         run: |
@@ -41,4 +41,4 @@ jobs:
           printf '%s' "$DEV_KEY" > "$key"
           openssl pkey -in "$key" -pubout > "$RUNNER_TEMP/registry-pub.pem"
           grep -Fx 'MCowBQYDK2VwAyEAxq5F3bx/2Vx64lL8PxlgBtAfLeNMrxUIWBQe4Qpwfi4=' "$RUNNER_TEMP/registry-pub.pem"
-          registry-tool/usr/bin/start-registrybox start-registry -r https://start9.paperclip-xbt.xyz --id-key-path "$key" package add basicswap_x86_64.s9pk --url "$BASE_URL/basicswap_x86_64.s9pk"
+          registry-tool/usr/bin/start-registrybox start-registry -r https://start9.paperclip-xbt.xyz --id-key-path "$key" package remove basicswap 0.1.0:59
