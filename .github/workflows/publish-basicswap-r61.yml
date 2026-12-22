@@ -1,8 +1,8 @@
-name: Publish BasicSwap revision 60 to the Paperclip registry
+name: Publish BasicSwap revision 61 to the Paperclip registry
 on:
   push:
-    branches: [release/basicswap-startos-r60]
-    paths: [.github/workflows/publish-basicswap-r60.yml]
+    branches: [release/basicswap-startos-r61]
+    paths: [.github/workflows/publish-basicswap-r61.yml]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      BASE_URL: https://start9.paperclip-xbt.xyz/packages/basicswap/0.1.0-r60
+      BASE_URL: https://start9.paperclip-xbt.xyz/packages/basicswap/0.1.0-r61
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -28,7 +28,7 @@ jobs:
           done
           gpg --import paperclip-release-signing-key.asc
           gpg --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS | grep -F 'AC121D21CE3BB408763DD608165128AF9E2F3216'
-          echo '065db3c2beb93549831ec6a3c44a3920165b6e117640e18914908442a89c92f7  basicswap_x86_64.s9pk' | diff - SHA256SUMS
+          echo '607ed4ccdaa7953a9750c551f2b265e6814e380563c05839f326fe8321012b91  basicswap_x86_64.s9pk' | diff - SHA256SUMS
           sha256sum -c SHA256SUMS
       - name: Index the verified x86-64 archive
         env:
